@@ -1,0 +1,7 @@
+[package]
+name = "stwo_cairo_preprocessed_root_repro"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+path = "src/lib.rs"

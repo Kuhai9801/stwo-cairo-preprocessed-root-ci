@@ -1,0 +1,33 @@
+name: stwo-cairo preprocessed root policy repro
+
+on:
+  push:
+    branches:
+      - repro/stwo-cairo-preprocessed-root
+      - main
+  workflow_dispatch:
+
+permissions: read-all
+
+jobs:
+  preprocessed-root-policy:
+    name: Rust and Cairo verifiers must bind the same preprocessed root
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          rustflags: ""
+      - name: Check audited upstream source pattern
+        run: |
+          curl -fsSL \
+            https://raw.githubusercontent.com/starkware-libs/stwo-cairo/9fe0a80cd9e73a811db3dc3590b5aba942e7de84/stwo_cairo_prover/crates/cairo-air/src/verifier.rs \
+            -o /tmp/rust_verifier.rs
+          curl -fsSL \
+            https://raw.githubusercontent.com/starkware-libs/stwo-cairo/9fe0a80cd9e73a811db3dc3590b5aba942e7de84/stwo_cairo_verifier/crates/cairo_air/src/lib.cairo \
+            -o /tmp/cairo_verifier.cairo
+          grep -F 'commitment_scheme_verifier.commit(stark_proof.commitments[0], &log_sizes[0], channel);' /tmp/rust_verifier.rs
+          grep -F 'let expected_preprocessed_root = preprocessed_root(log_blowup_factor);' /tmp/cairo_verifier.cairo
+          grep -F 'assert!(preprocessed_commitment == expected_preprocessed_root);' /tmp/cairo_verifier.cairo
+      - name: Run targeted repro
+        run: cargo test -- --nocapture
